@@ -9,26 +9,34 @@ import { useLang, useT } from "@/i18n/lang";
 import { motionWorks, devWorks, shortformSlots, type Work } from "@/data/work";
 
 // 카드 위에서 커서를 따라다니는 원형 배지 (PLAY / VIEW)
+// 위치는 짧은 스프링만 쓴다: CSS transition을 transform에 같이 걸면 매 프레임 0.3초씩 밀려 답답해진다
 function useCursorBadge() {
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const x = useSpring(mx, { stiffness: 300, damping: 30 });
-  const y = useSpring(my, { stiffness: 300, damping: 30 });
-  const onMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+  const x = useSpring(0, { stiffness: 1500, damping: 40, mass: 0.25 });
+  const y = useSpring(0, { stiffness: 1500, damping: 40, mass: 0.25 });
+  const at = (e: React.MouseEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    mx.set(e.clientX - r.left);
-    my.set(e.clientY - r.top);
+    return [e.clientX - r.left, e.clientY - r.top] as const;
   };
-  return { x, y, onMouseMove };
+  const onMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const [a, b] = at(e);
+    x.set(a);
+    y.set(b);
+  };
+  // 들어오는 순간 그 자리로 바로 옮긴다 (이전 위치에서 미끄러져 오지 않게)
+  const onMouseEnter = (e: React.MouseEvent<HTMLElement>) => {
+    const [a, b] = at(e);
+    x.jump(a);
+    y.jump(b);
+  };
+  return { x, y, onMouseMove, onMouseEnter };
 }
 
 function Badge({ label, x, y }: { label: string; x: ReturnType<typeof useSpring>; y: ReturnType<typeof useSpring> }) {
   return (
-    <motion.span
-      style={{ x, y, translateX: "-50%", translateY: "-50%" }}
-      className="pointer-events-none absolute left-0 top-0 z-20 hidden md:flex w-24 h-24 items-center justify-center rounded-full bg-accent text-black font-mono text-xs tracking-widest scale-0 group-hover:scale-100 transition-transform duration-300"
-    >
-      {label}
+    <motion.span style={{ x, y }} className="pointer-events-none absolute left-0 top-0 z-20 hidden md:block">
+      <span className="flex w-24 h-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-black font-mono text-xs tracking-widest scale-0 group-hover:scale-100 transition-transform duration-200">
+        {label}
+      </span>
     </motion.span>
   );
 }
@@ -49,13 +57,16 @@ function MotionCard({ work, onOpen }: { work: Work; onOpen: () => void }) {
   const lang = useLang();
   const t = useT().work;
   const video = useRef<HTMLVideoElement>(null);
-  const { x, y, onMouseMove } = useCursorBadge();
+  const { x, y, onMouseMove, onMouseEnter } = useCursorBadge();
 
   return (
     <motion.button
       onClick={onOpen}
       onMouseMove={onMouseMove}
-      onMouseEnter={() => video.current?.play().catch(() => {})}
+      onMouseEnter={(e) => {
+        onMouseEnter(e);
+        video.current?.play().catch(() => {});
+      }}
       onMouseLeave={() => video.current?.pause()}
       initial="hide"
       whileInView="show"
@@ -111,7 +122,7 @@ function DevRow({ work, idx, onOpen }: { work: Work; idx: number; onOpen: () => 
   const { scrollYProgress } = useScroll({ target: ref, offset: ["0 1", "1.1 1"] });
   const opacity = useTransform(scrollYProgress, [0, 1], [0, 1]);
   const yIn = useTransform(scrollYProgress, [0, 1], [120, 0]);
-  const { x, y, onMouseMove } = useCursorBadge();
+  const { x, y, onMouseMove, onMouseEnter } = useCursorBadge();
   const video = useRef<HTMLVideoElement>(null);
   const text = work[lang];
 
@@ -124,7 +135,7 @@ function DevRow({ work, idx, onOpen }: { work: Work; idx: number; onOpen: () => 
       onMouseLeave={() => video.current?.pause()}
       className={`group relative flex flex-col ${idx % 2 === 0 ? "md:flex-row" : "md:flex-row-reverse"} gap-8 md:gap-16 items-center w-full py-16 md:py-20 px-4 md:px-12 border-b border-[#E7E5DF]/10 text-left`}
     >
-      <div onMouseMove={onMouseMove} className="w-full md:w-1/2 aspect-video relative overflow-hidden bg-white/5 md:cursor-none">
+      <div onMouseMove={onMouseMove} onMouseEnter={onMouseEnter} className="w-full md:w-1/2 aspect-video relative overflow-hidden bg-white/5 md:cursor-none">
         <Image
           src={work.images[0]}
           alt={text.title}

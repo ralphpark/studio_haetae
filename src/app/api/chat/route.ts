@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { GoogleGenerativeAI, SchemaType, type ResponseSchema } from "@google/generative-ai";
+import Anthropic from "@anthropic-ai/sdk";
 import { isEmail } from "@/utils/inquiry";
 
 const MAX_MESSAGES = 40;
@@ -25,30 +25,28 @@ If the user doesn't know something (budget, length…), accept "undecided" and m
 Never quote prices, promise schedules, or claim work is accepted. Say the owner will personally reply by email within one business day.
 
 When you have the service, name, a valid email and the core requirements, show a short bullet summary and ask the user to confirm sending.
-Only after the user confirms, set done=true and fill summary. Otherwise done=false and summary=null.
+Only after the user confirms, set done=true. Otherwise done=false.
+Always fill summary with what you know so far; use "" for anything unknown.
 summary.details: a bullet list (one item per line, starting with "- ") of every requirement collected, including all URLs and photo filenames.`;
 
-const schema: ResponseSchema = {
-  type: SchemaType.OBJECT,
+const str = { type: "string" } as const;
+const schema = {
+  type: "object",
+  additionalProperties: false,
   properties: {
-    reply: { type: SchemaType.STRING },
-    done: { type: SchemaType.BOOLEAN },
+    reply: str,
+    done: { type: "boolean" },
     summary: {
-      type: SchemaType.OBJECT,
-      nullable: true,
-      properties: {
-        service: { type: SchemaType.STRING },
-        name: { type: SchemaType.STRING },
-        email: { type: SchemaType.STRING },
-        phone: { type: SchemaType.STRING },
-        company: { type: SchemaType.STRING },
-        details: { type: SchemaType.STRING },
-      },
-      required: ["service", "name", "email", "details"],
+      type: "object",
+      additionalProperties: false,
+      properties: { service: str, name: str, email: str, phone: str, company: str, details: str },
+      required: ["service", "name", "email", "phone", "company", "details"],
     },
   },
-  required: ["reply", "done"],
+  required: ["reply", "done", "summary"],
 };
+
+const client = new Anthropic(); // ANTHROPIC_API_KEY
 
 type Msg = { role: "user" | "model"; text: string };
 
@@ -62,23 +60,26 @@ const isMsgs = (v: unknown): v is Msg[] =>
 
 // ponytail: 요청 수 제한 없음. 남용이 보이면 Vercel BotID나 IP별 제한을 붙인다
 export async function POST(req: Request) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return NextResponse.json({ error: "not configured" }, { status: 500 });
+  if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: "not configured" }, { status: 500 });
 
   const body = await req.json().catch(() => null);
   const lang = body?.lang === "en" ? "en" : "ko";
   if (!isMsgs(body?.messages)) return NextResponse.json({ error: "bad request" }, { status: 400 });
 
   try {
-    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
-      model: "gemini-2.5-flash",
-      systemInstruction: SYSTEM(lang),
-      generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0.4 },
+    const res = await client.beta.messages.create({
+      model: "claude-opus-5-5",
+      max_tokens: 16000,
+      system: SYSTEM(lang),
+      output_config: { effort: "low", format: { type: "json_schema", schema } },
+      // 안전 분류기가 거절하면 서버가 다른 모델로 이어서 답한다
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      messages: (body.messages as Msg[]).map((m) => ({ role: m.role === "model" ? "assistant" : "user", content: m.text })),
     });
-    const result = await model.generateContent({
-      contents: (body.messages as Msg[]).map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
-    });
-    const out = JSON.parse(result.response.text());
+    const text = res.content.find((b) => b.type === "text");
+    if (res.stop_reason === "refusal" || !text || text.type !== "text") throw new Error(`no answer: ${res.stop_reason}`);
+    const out = JSON.parse(text.text);
     const done = out.done === true && isEmail(out.summary?.email);
     return NextResponse.json({ reply: String(out.reply ?? ""), done, summary: done ? out.summary : null });
   } catch (e) {
