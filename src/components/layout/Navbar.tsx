@@ -3,194 +3,111 @@
 import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect } from "react";
-import { createClient } from "@/utils/supabase/client";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import { useLang, useT } from "@/i18n/lang";
 
 interface NavbarProps {
   bgClass?: string;
   positionClass?: string;
 }
 
-const navLinks = [
-  { href: "/#about", label: "ABOUT" },
-  { href: "/#portfolio", label: "WORK" },
-  { href: "/#process", label: "PROCESS" },
-  { href: "/#contact", label: "CONSULTING" },
-];
+const setLangCookie = (lang: string) => {
+  document.cookie = `lang=${lang}; path=/; max-age=31536000; samesite=lax`;
+};
 
 export function Navbar({ bgClass = "bg-[#070808]/95 backdrop-blur-md border-b border-[#E7E5DF]/10", positionClass = "relative z-[80]" }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const router = useRouter();
-  const supabase = createClient();
+  const lang = useLang();
+  const t = useT().nav;
+  const other = lang === "ko" ? "en" : "ko";
 
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsLoggedIn(!!session);
-    });
-    return () => subscription.unsubscribe();
-  }, [supabase.auth]);
+  const links = [
+    { hash: "#portfolio", label: t.work },
+    { hash: "#services", label: t.services },
+    { hash: "#process", label: t.process },
+    { hash: "#contact", label: t.contact },
+  ];
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
+  const go = (e: React.MouseEvent, hash: string) => {
+    const el = document.querySelector(hash);
+    if (!el) return; // 다른 페이지면 링크 기본 동작으로 이동
+    e.preventDefault();
     setMobileOpen(false);
-    router.refresh();
+    el.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleNavClick = (href: string) => {
-    setMobileOpen(false);
-    if (href.startsWith("/#")) {
-      const hash = href.slice(1);
-      const isHome = window.location.pathname === "/";
-      if (isHome) {
-        const el = document.querySelector(hash);
-        if (el) el.scrollIntoView({ behavior: "smooth" });
-      } else {
-        router.push(href);
-      }
-    }
-  };
+  const LangSwitch = ({ className = "" }: { className?: string }) => (
+    <div className={`flex items-center gap-2 font-mono text-xs tracking-widest ${className}`}>
+      {(["ko", "en"] as const).map((l, i) => (
+        <span key={l} className="flex items-center gap-2">
+          {i > 0 && <span className="text-[#E7E5DF]/30">/</span>}
+          {l === lang ? (
+            <span className="text-accent">{l.toUpperCase()}</span>
+          ) : (
+            <Link href={`/${l}`} onClick={() => setLangCookie(l)} className="text-[#E7E5DF]/50 hover:text-[#E7E5DF] transition-colors" hrefLang={l}>
+              {l.toUpperCase()}
+            </Link>
+          )}
+        </span>
+      ))}
+    </div>
+  );
 
   return (
     <>
-      <header
-        className={`${positionClass} w-full px-4 md:px-12 py-6 flex justify-between items-center transition-colors duration-300 ${bgClass}`}
-      >
-        {/* 1. Left: Metallic Logo */}
-        <div className="pointer-events-auto">
-          <Link
-            href="/"
-            onClick={() => setMobileOpen(false)}
-            className="block transition-transform hover:scale-105 active:scale-95"
-          >
-            <Image
-              src="/logo-v5.png"
-              alt="Studio HaeTae Logo"
-              width={400}
-              height={400}
-              className="w-auto h-12 md:h-20 object-contain drop-shadow-2xl"
-              priority
-            />
-          </Link>
-        </div>
+      <header className={`${positionClass} w-full px-4 md:px-12 py-6 flex justify-between items-center transition-colors duration-300 ${bgClass}`}>
+        <Link href={`/${lang}`} onClick={() => setMobileOpen(false)} className="block transition-transform hover:scale-105 active:scale-95">
+          <Image src="/logo-v5.png" alt="Studio HaeTae Logo" width={400} height={400} className="w-auto h-12 md:h-20 object-contain drop-shadow-2xl" priority />
+        </Link>
 
-        {/* 2. Center: Desktop Navigation */}
-        <nav className="pointer-events-auto hidden md:flex items-center gap-6 font-mono text-sm tracking-[0.2em] text-[#E7E5DF] mix-blend-difference">
-          {navLinks.map((link) => (
-            <Link key={link.href} href={link.href} className="hover:text-accent transition-colors">
-              [ {link.label} ]
+        <nav className="hidden md:flex items-center gap-6 font-mono text-sm tracking-[0.2em] text-[#E7E5DF] mix-blend-difference">
+          {links.map((l) => (
+            <Link key={l.hash} href={`/${lang}${l.hash}`} onClick={(e) => go(e, l.hash)} className="hover:text-accent transition-colors">
+              [ {l.label} ]
             </Link>
           ))}
         </nav>
 
-        {/* 3. Right: Login/Logout (Desktop) */}
-        <div className="pointer-events-auto hidden md:flex items-center gap-4 mix-blend-difference">
-          {isLoggedIn ? (
-            <>
-              <Link
-                href="/portal"
-                className="font-mono text-sm tracking-widest text-[#E7E5DF] hover:text-accent transition-colors"
-              >
-                DASHBOARD
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="font-mono text-sm tracking-widest text-[#E7E5DF]/50 hover:text-accent transition-colors border-b border-[#E7E5DF]/30 hover:border-accent pb-1 cursor-pointer"
-              >
-                LOGOUT
-              </button>
-            </>
-          ) : (
-            <Link
-              href="/login"
-              className="font-mono text-sm tracking-widest text-[#E7E5DF] hover:text-accent transition-colors border-b border-[#E7E5DF] hover:border-accent pb-1"
-            >
-              LOGIN
-            </Link>
-          )}
-        </div>
+        <LangSwitch className="hidden md:flex" />
 
-        {/* 4. Mobile Menu Toggle */}
-        <div className="pointer-events-auto block md:hidden">
-          <button
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="font-mono text-xs tracking-widest text-[#E7E5DF] hover:text-accent transition-colors"
-          >
-            [ {mobileOpen ? "CLOSE" : "MENU"} ]
-          </button>
-        </div>
+        <button onClick={() => setMobileOpen((p) => !p)} className="md:hidden font-mono text-xs tracking-widest text-[#E7E5DF] hover:text-accent transition-colors">
+          [ {mobileOpen ? t.close : t.menu} ]
+        </button>
       </header>
 
-      {/* Mobile Fullscreen Menu */}
+      {/* 메뉴는 body로 올린다: 섹션 헤더의 transform/opacity 안에 있으면 fixed 화면 덮기가 깨진다 */}
+      {mobileOpen && createPortal(
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="fixed inset-0 z-[90] bg-[#070808]/98 backdrop-blur-xl flex flex-col items-center justify-center gap-8 md:hidden"
+            initial={{ clipPath: "circle(0% at 100% 0%)" }}
+            animate={{ clipPath: "circle(150% at 100% 0%)" }}
+            exit={{ clipPath: "circle(0% at 100% 0%)" }}
+            transition={{ duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
+            className="fixed inset-0 z-[90] bg-[#070808] flex flex-col items-center justify-center gap-8 md:hidden"
           >
-            {navLinks.map((link, idx) => (
+            {links.map((l, idx) => (
               <motion.a
-                key={link.href}
-                href={link.href}
-                onClick={(e) => { e.preventDefault(); handleNavClick(link.href); }}
+                key={l.hash}
+                href={`/${lang}${l.hash}`}
+                onClick={(e) => go(e, l.hash)}
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.4, delay: idx * 0.07 }}
-                className="font-display text-4xl uppercase tracking-tighter text-[#E7E5DF] hover:text-accent transition-colors"
+                transition={{ duration: 0.4, delay: 0.2 + idx * 0.07 }}
+                className="font-display text-5xl uppercase tracking-tighter text-[#E7E5DF] hover:text-accent transition-colors"
               >
-                {link.label}
+                {l.label}
               </motion.a>
             ))}
-
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.4, delay: navLinks.length * 0.07 }}
-              className="mt-4 pt-8 border-t border-[#E7E5DF]/10 flex flex-col items-center gap-4"
-            >
-              {isLoggedIn ? (
-                <>
-                  <Link
-                    href="/portal"
-                    onClick={() => setMobileOpen(false)}
-                    className="font-mono text-sm tracking-widest text-[#E7E5DF]/50 hover:text-accent transition-colors"
-                  >
-                    DASHBOARD →
-                  </Link>
-                  <button
-                    onClick={handleLogout}
-                    className="font-mono text-sm tracking-widest text-[#E7E5DF]/30 hover:text-accent transition-colors cursor-pointer"
-                  >
-                    LOGOUT
-                  </button>
-                </>
-              ) : (
-                <Link
-                  href="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="font-mono text-sm tracking-widest text-[#E7E5DF]/50 hover:text-accent transition-colors"
-                >
-                  LOGIN →
-                </Link>
-              )}
-            </motion.div>
-
-            {/* Close button (top-right) */}
-            <button
-              onClick={() => setMobileOpen(false)}
-              className="absolute top-6 right-4 font-mono text-xs tracking-widest text-[#E7E5DF]/50 hover:text-accent transition-colors"
-            >
-              [ CLOSE ]
+            <LangSwitch className="mt-6 pt-8 border-t border-[#E7E5DF]/10 text-sm" />
+            <button onClick={() => setMobileOpen(false)} className="absolute top-6 right-4 font-mono text-xs tracking-widest text-[#E7E5DF]/50 hover:text-accent transition-colors">
+              [ {t.close} ]
             </button>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body)}
     </>
   );
 }
