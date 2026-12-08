@@ -8,6 +8,7 @@ export type Work = {
   images: string[];
   video?: string; // 모션 작품: 마우스를 올리면 미리보기, 모달에서는 소리와 함께 재생
   preview?: string; // 개발 작품: 마우스를 올렸을 때만 재생하는 화면 녹화
+  vertical?: boolean; // 숏폼: 모달에서 9:16으로 재생
   features: string[];
 } & Record<Locale, Text>;
 
@@ -50,8 +51,90 @@ export const motionWorks: Work[] = [
   },
 ];
 
-// 숏폼은 작업이 쌓이기 전까지 빈 칸으로 보여 준다
-export const shortformSlots = 4;
+// 숏폼 편집 샘플: 인물·브랜드는 모두 AI로 만든 가상 샘플이고 편집은 직접 했다 (원본: 드라이브 "크몽 포트폴리오 샘플 (AI 원본)")
+export const shortWorks: Work[] = [
+  {
+    slug: "short-poky",
+    images: ["/shorts/01.jpg"],
+    video: "/shorts/01.mp4",
+    vertical: true,
+    features: ["Hook", "Keyword Captions", "Zoom Cuts", "SFX", "23s"],
+    ko: { title: "POKY 미니블렌더", category: "제품·쇼핑몰 홍보", description: "가상 브랜드의 무선 미니블렌더 홍보 쇼츠입니다. 첫 2초에 \"아직도 믹서기 설거지하세요?\"로 붙잡고, 키워드만 강조한 큰 자막과 컷마다 줌인·효과음으로 리듬을 만든 뒤, 사용법 3단계에서 링크 유도로 마무리합니다." },
+    en: { title: "POKY Mini Blender", category: "Product & E-commerce Promo", description: "A promo short for a fictional cordless mini blender. A problem hook in the first two seconds, big captions with only the keywords highlighted, zoom-ins and sound effects on every cut, then three usage steps ending in a link CTA." },
+  },
+  {
+    slug: "short-hwarodam",
+    images: ["/shorts/02.jpg"],
+    video: "/shorts/02.mp4",
+    vertical: true,
+    features: ["Close-up Hook", "Box Captions", "Sticker Pops", "Store Flow", "21s"],
+    ko: { title: "화로담 숯불갈비", category: "음식·매장 홍보", description: "가상 숯불갈비집 홍보 쇼츠입니다. 지글지글 클로즈업과 \"불향이 이렇게 진하다고?\" 질문으로 시작해 중앙 박스 자막과 키워드 스티커로 메뉴 포인트를 찍고, 외관부터 굽기·한입·찌개까지 매장 동선을 20초에 담았습니다." },
+    en: { title: "Hwarodam BBQ", category: "Restaurant & Store Promo", description: "A promo short for a fictional charcoal BBQ restaurant. It opens on a sizzling close-up and a question hook, stamps menu highlights with center box captions and keyword stickers, and fits the whole visit — storefront, grilling, first bite, stew — into 20 seconds." },
+  },
+  {
+    slug: "short-salary-lab",
+    images: ["/shorts/03.jpg"],
+    video: "/shorts/03.mp4",
+    vertical: true,
+    features: ["Jump Cut", "Karaoke Captions", "Punch-in", "B-roll", "Graphic Cards", "27s"],
+    ko: { title: "월급연구소", category: "정보·재테크", description: "크리에이터가 폰으로 찍어 보낸 셀프 토킹헤드를 가정해 정보형 쇼츠로 편집했습니다. 숨 쉬는 틈과 말 더듬는 구간을 점프컷으로 잘라 템포를 올리고, 단어 단위 카라오케 자막·펀치인 줌·이름 자막을 넣은 뒤, 말로만 설명하는 부분은 B-roll과 그래픽 카드로 덮었습니다." },
+    en: { title: "Salary Lab", category: "Finance & Info", description: "Edited as if a creator sent us a selfie talking-head take. Jump cuts remove pauses and stumbles, word-by-word karaoke captions, punch-in zooms and a name lower third add pace, and B-roll plus graphic cards cover the talk-only parts." },
+  },
+  {
+    slug: "short-gyeol-skin",
+    images: ["/shorts/04.jpg"],
+    video: "/shorts/04.mp4",
+    vertical: true,
+    features: ["Chapter Cards", "Minimal Captions", "Ad-safe Copy", "23s"],
+    ko: { title: "결 스킨랩", category: "뷰티·건강", description: "가상 스킨케어 브랜드의 세안 습관 4가지 쇼츠입니다. 의료광고 심의에 걸리는 효능·전후 비교 표현 없이 루틴 정보형으로 구성하고, 01~04 챕터 카드 전환과 얇은 미니멀 자막으로 매거진 같은 브랜드 톤을 지켰습니다." },
+    en: { title: "Gyeol Skin Lab", category: "Beauty & Wellness", description: "Four face-washing habits for a fictional skincare brand. Built as routine tips without the efficacy or before/after claims that trip ad regulations, with 01–04 chapter cards and thin minimal captions for a magazine-like brand tone." },
+  },
+  {
+    slug: "short-junho-tv",
+    images: ["/shorts/05.jpg"],
+    video: "/shorts/05.mp4",
+    vertical: true,
+    features: ["Split Screen", "Reaction Cut", "Shake & Slow-mo", "SFX", "21s"],
+    ko: { title: "준호TV", category: "게임·스트리머 클립", description: "가상 스트리머의 GTA6 비행기 착륙 도전 클립입니다. 위 페이스캠·아래 게임 화면·가운데 대형 자막 레이아웃으로, 긴 방송에서 리액션이 터지는 순간만 골라 20초로 줄이고 흔들림·펀치인·슬로모션·타격음으로 웃음 포인트를 살렸습니다. 게임 화면은 GameOn Sonu 채널이 재사용을 허락한 플레이 영상입니다." },
+    en: { title: "Junho TV", category: "Gaming & Streamer Clip", description: "A GTA6 plane-landing attempt by a fictional streamer. Facecam on top, gameplay below and huge captions in between; only the moments where the reaction lands are cut down to 20 seconds, with shake, punch-ins, slow motion and impact sounds. Gameplay credit: GameOn Sonu (free to use)." },
+  },
+  {
+    slug: "short-small-days",
+    images: ["/shorts/06.jpg"],
+    video: "/shorts/06.mp4",
+    vertical: true,
+    features: ["Handwritten Captions", "REC Timestamp", "Crossfade", "Comment CTA", "23s"],
+    ko: { title: "소소한 하루", category: "브이로그·일상", description: "직장인의 퇴근 후 2시간을 담은 1인칭 브이로그입니다. 손글씨 자막과 다이어리식 제목으로 일기장 같은 감성을 내고, REC 타임스탬프와 크로스페이드로 시간 흐름을 자연스럽게 잇고, 댓글을 부르는 질문으로 마무리했습니다." },
+    en: { title: "Small Days", category: "Vlog & Daily Life", description: "A first-person vlog of an office worker's two hours after work. Handwritten captions and a diary-style title give it a journal feel, REC timestamps and crossfades carry the passing time, and it closes with a question that invites comments." },
+  },
+  {
+    slug: "short-gonggandam",
+    images: ["/shorts/07.jpg"],
+    video: "/shorts/07.mp4",
+    vertical: true,
+    features: ["Before/After Wipe", "Split Compare", "Box Captions", "22s"],
+    ko: { title: "공간담 인테리어", category: "부동산·인테리어", description: "20년 된 아파트 거실의 비포·애프터 쇼츠입니다. 비포를 충분히 보여 준 뒤 대사 타이밍에 맞춘 와이프 전환으로 변화를 드러내고, BEFORE/AFTER 라벨과 상하 분할 비교로 한눈에 보이게 했습니다. 시공 사진·영상만 있으면 만들 수 있는 구성입니다." },
+    en: { title: "Gonggandam Interior", category: "Real Estate & Interior", description: "A before-and-after of a 20-year-old apartment living room. The before is held long enough, then a wipe timed to the line reveals the change, with BEFORE/AFTER labels and a split-screen comparison. Works from nothing more than site photos and clips." },
+  },
+  {
+    slug: "short-bareunsum",
+    images: ["/shorts/08.jpg"],
+    video: "/shorts/08.mp4",
+    vertical: true,
+    features: ["3-Step Structure", "Progress Dots", "B-roll Overlay", "End Card", "17s"],
+    ko: { title: "바른숨내과", category: "전문직 · 의료", description: "원장님이 직접 찍어 보낸 원본을 가정한 건강 정보 쇼츠 \"집에서 혈압 잴 때 피할 3가지\"입니다. 순서 배지와 진행 점으로 지금 몇 번째인지 보여 주고, 음성은 끊지 않은 채 B-roll·스티커·스탬프로 이탈을 막고, 병원 엔딩 카드로 저장을 유도합니다." },
+    en: { title: "Bareunsum Clinic", category: "Professional · Medical", description: "A health-tip short — three things to avoid when checking blood pressure at home — edited as if the doctor sent a self-shot take. Step badges and progress dots show where you are, B-roll, stickers and stamps play over uninterrupted audio, and a clinic end card asks viewers to save it." },
+  },
+  {
+    slug: "short-ongyeol-law",
+    images: ["/shorts/09.jpg"],
+    video: "/shorts/09.mp4",
+    vertical: true,
+    features: ["Reenactment", "Numbered Stamps", "Statute Cards", "Brand Bar", "16s"],
+    ko: { title: "법률사무소 온결", category: "전문직 · 법률", description: "\"보증금을 못 받았는데 다음 주에 이사 가야 해요\" 상담 재연으로 시작해 내용증명 → 임차권등기명령 → 지급명령 순서를 안내하는 법률 정보 쇼츠입니다. 도장 번호·B-roll·법조문 카드로 순서를 시각화하고, 브랜드 바로 사무소 이름을 함께 노출했습니다." },
+    en: { title: "Ongyeol Law Office", category: "Professional · Legal", description: "Opens with a reenacted consultation — a tenant who hasn't gotten the deposit back but must move next week — then walks through the legal steps in order. Numbered stamps, B-roll and statute cards make the sequence visual, while a brand bar keeps the firm's name on screen." },
+  },
+];
 
 export const devWorks: Work[] = [
   {

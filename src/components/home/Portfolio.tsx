@@ -6,7 +6,8 @@ import Image from "next/image";
 import { SectionNav } from "@/components/layout/SectionNav";
 import { MaskText } from "@/components/motion/MaskText";
 import { useLang, useT } from "@/i18n/lang";
-import { motionWorks, devWorks, shortformSlots, type Work } from "@/data/work";
+import { motionWorks, devWorks, shortWorks, type Work } from "@/data/work";
+import { openChat } from "@/components/chat/ChatWidget";
 
 // 카드 위 원형 배지 (PLAY / VIEW). 화면에 하나만 두고 포인터 좌표를 그 이벤트에서 바로 쓴다.
 // 스프링이나 카드 기준 좌표를 쓰면 늦게 따라오고, 스크롤하는 동안 커서를 놓친다.
@@ -96,27 +97,60 @@ function MotionCard({ work, onOpen }: { work: Work; onOpen: () => void }) {
   );
 }
 
-function ShortformSlot({ i }: { i: number }) {
+const rise = (i: number) => ({
+  initial: { opacity: 0, y: 60 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true },
+  transition: { duration: 0.8, delay: (i % 5) * 0.08, ease: [0.16, 1, 0.3, 1] as const },
+});
+
+// 세로 숏폼 카드: 썸네일 위에 마우스를 올리면 소리 없이 미리 재생, 누르면 모달에서 소리와 함께
+function ShortCard({ work, i, onOpen }: { work: Work; i: number; onOpen: () => void }) {
+  const lang = useLang();
+  const t = useT().work;
+  const video = useRef<HTMLVideoElement>(null);
+  const text = work[lang];
+
+  return (
+    <motion.button
+      {...rise(i)}
+      onClick={onOpen}
+      onMouseEnter={() => video.current?.play().catch(() => {})}
+      onMouseLeave={() => video.current?.pause()}
+      className="group text-left"
+    >
+      <div data-cursor={t.play} className="relative aspect-[9/16] overflow-hidden rounded-2xl border border-[#E7E5DF]/10 bg-black">
+        <Image src={work.images[0]} alt={text.title} fill sizes="(max-width: 768px) 50vw, 20vw" className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105" />
+        <video ref={video} src={work.video} muted loop playsInline preload="none" className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+      </div>
+      <span className="block mt-3 font-mono text-[10px] tracking-widest uppercase text-[#E7E5DF]/40">
+        {String(i + 1).padStart(2, "0")} — {text.category}
+      </span>
+      <h4 className="mt-1 font-sans text-sm md:text-base font-medium group-hover:text-accent transition-colors">{text.title}</h4>
+    </motion.button>
+  );
+}
+
+// 마지막 칸은 상담 유도: 누르면 우하단 채팅이 열린다
+function ShortNext({ i }: { i: number }) {
   const t = useT().work;
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 60 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.8, delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
-      className="relative aspect-[9/16] overflow-hidden rounded-2xl border border-[#E7E5DF]/10 bg-[#0a0b0a]"
-    >
-      <motion.div
-        animate={{ backgroundPosition: ["0% 0%", "100% 100%"] }}
-        transition={{ duration: 6, repeat: Infinity, repeatType: "reverse", ease: "linear" }}
-        className="absolute inset-0 opacity-40"
-        style={{ backgroundImage: "linear-gradient(135deg, transparent 30%, rgba(204,187,135,0.25) 50%, transparent 70%)", backgroundSize: "300% 300%" }}
-      />
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center">
-        <span className="font-display text-2xl md:text-3xl tracking-tighter text-[#E7E5DF]/80">{t.soon}</span>
-        <span className="font-sans text-xs text-[#E7E5DF]/40">{t.soonDesc}</span>
+    <motion.button {...rise(i)} onClick={openChat} className="group text-left">
+      <div className="relative aspect-[9/16] overflow-hidden rounded-2xl border border-dashed border-accent/40 bg-[#0a0b0a] group-hover:border-accent transition-colors">
+        <motion.div
+          animate={{ backgroundPosition: ["0% 0%", "100% 100%"] }}
+          transition={{ duration: 6, repeat: Infinity, repeatType: "reverse", ease: "linear" }}
+          className="absolute inset-0 opacity-40"
+          style={{ backgroundImage: "linear-gradient(135deg, transparent 30%, rgba(204,187,135,0.25) 50%, transparent 70%)", backgroundSize: "300% 300%" }}
+        />
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-4 text-center">
+          <span className="font-display text-3xl md:text-4xl leading-none tracking-tighter text-accent">{t.soon}</span>
+          <span className="font-sans text-xs text-[#E7E5DF]/60 leading-relaxed break-keep">{t.soonDesc}</span>
+        </div>
       </div>
-    </motion.div>
+      <span className="block mt-3 font-mono text-[10px] tracking-widest uppercase text-[#E7E5DF]/40">{String(i + 1).padStart(2, "0")} — NEXT</span>
+      <h4 className="mt-1 font-sans text-sm md:text-base font-medium text-accent">{t.soonCta} →</h4>
+    </motion.button>
   );
 }
 
@@ -200,15 +234,17 @@ function WorkModal({ work, onClose }: { work: Work; onClose: () => void }) {
         exit={{ y: 60, opacity: 0 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-7xl bg-[#0f1211] border border-white/10 p-6 md:p-14 flex flex-col xl:flex-row gap-10 xl:gap-16"
+        className={`relative w-full ${work.vertical ? "max-w-5xl" : "max-w-7xl"} bg-[#0f1211] border border-white/10 p-6 md:p-14 flex flex-col ${work.vertical ? "md" : "xl"}:flex-row gap-10 xl:gap-16`}
       >
         <button onClick={onClose} className="absolute top-5 right-5 font-mono text-xs tracking-widest uppercase text-[#E7E5DF]/50 hover:text-accent transition-colors flex items-center gap-2 group">
           <span className="w-6 h-[1px] bg-current transition-all group-hover:w-8" />
           {t.close}
         </button>
 
-        <div className="w-full xl:w-[58%] flex flex-col gap-6 pt-8 xl:pt-0">
-          {work.video ? (
+        <div className={`w-full ${work.vertical ? "md:w-auto md:shrink-0 pt-8 md:pt-0" : "xl:w-[58%] pt-8 xl:pt-0"} flex flex-col gap-6`}>
+          {work.vertical ? (
+            <video src={work.video} poster={work.images[0]} controls autoPlay playsInline className="w-full aspect-[9/16] md:w-auto md:h-[min(72vh,760px)] mx-auto bg-black rounded-xl" />
+          ) : work.video ? (
             <video src={work.video} poster={work.images[0]} controls autoPlay playsInline className="w-full aspect-video bg-black" />
           ) : (
             <>
@@ -237,7 +273,7 @@ function WorkModal({ work, onClose }: { work: Work; onClose: () => void }) {
           )}
         </div>
 
-        <div className="w-full xl:w-[42%] flex flex-col">
+        <div className={`w-full ${work.vertical ? "md:flex-1" : "xl:w-[42%]"} flex flex-col`}>
           <span className="font-mono text-xs xl:text-sm text-accent mb-4 tracking-widest uppercase flex items-center gap-3">
             <span className="w-8 h-[1px] bg-accent" />
             {text.category}
@@ -303,10 +339,12 @@ export function Portfolio() {
         </div>
 
         <GroupTitle index="02" label={t.groups.shortform} />
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 px-4 md:px-12">
-          {Array.from({ length: shortformSlots }, (_, i) => (
-            <ShortformSlot key={i} i={i} />
+        <p className="px-4 md:px-12 -mt-4 mb-10 max-w-4xl break-keep font-mono text-[10px] md:text-xs leading-relaxed tracking-wide text-[#E7E5DF]/40">{t.aiNote}</p>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-x-4 gap-y-10 md:gap-x-6 md:gap-y-14 px-4 md:px-12">
+          {shortWorks.map((w, i) => (
+            <ShortCard key={w.slug} work={w} i={i} onOpen={() => setOpen(w)} />
           ))}
+          <ShortNext i={shortWorks.length} />
         </div>
 
         <GroupTitle index="03" label={t.groups.dev} />
