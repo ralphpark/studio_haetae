@@ -40,6 +40,8 @@ export function ChatWidget() {
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
+    // 오토 DM 링크(haetae.studio/ko?chat=open)로 들어오면 채팅창을 바로 연다
+    if (new URLSearchParams(location.search).get("chat") === "open") setOpen(true);
     window.addEventListener(EVENT, onOpen);
     return () => window.removeEventListener(EVENT, onOpen);
   }, []);
