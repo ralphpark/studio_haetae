@@ -49,6 +49,61 @@ export const motionWorks: Work[] = [
         "A watercolor-textured 2D character animation showing how to send a plant from a local flower shop as a gift — from choosing a neighborhood to sharing the gift link, told in a warm tone.",
     },
   },
+  {
+    slug: "dalgung-25d",
+    images: ["/motion/dalgung.jpg"],
+    video: "/motion/dalgung.mp4",
+    features: ["2.5D Motion", "Character", "UI Motion", "Narration", "30s"],
+    ko: {
+      title: "DALGUNG 2.5D Film",
+      category: "2.5D Character Explainer",
+      description:
+        "태어난 날을 넣으면 그날 밤하늘을 그림 한 장으로 그려 주는 달궁 서비스를, 관상감 천문관 '서운'이 안내하는 30초 영상으로 만들었습니다. 생년월일 입력부터 12궁 원판, 완성된 하늘 그림까지 서비스 화면이 캐릭터 동작과 함께 이어집니다. 캐릭터 동작은 AI 영상 생성으로 만들고, 화면 모션·타이포·편집은 직접 작업했습니다.",
+    },
+    en: {
+      title: "DALGUNG 2.5D Film",
+      category: "2.5D Character Explainer",
+      description:
+        "A 30-second film for Dalgung, a service that draws the night sky of the day you were born, guided by Seoun, a royal astronomer character. Birth-date input, the zodiac wheel and the finished sky drawing flow together with the character. Character motion is AI-generated; screen motion, typography and editing are ours.",
+    },
+  },
+  {
+    slug: "haetae-typo",
+    images: ["/motion/haetae.jpg"],
+    video: "/motion/haetae.mp4",
+    features: ["Kinetic Typography", "Korean Type", "Beat Sync", "Narration", "30s"],
+    ko: {
+      title: "STUDIO HAETAE Type Film",
+      category: "Kinetic Typography",
+      description:
+        "스튜디오 해태 브랜드 필름입니다. \"멈춰 있는 화면을, 움직이게.\"라는 한 문장을 한글 키네틱 타이포로 풀었습니다. 누르면 반응하고, 채우면 차오르고, 고르면 피어나는 UI 동작을 글자의 움직임으로 보여 주고, 120BPM 박자에 컷과 글자를 맞췄습니다.",
+    },
+    en: {
+      title: "STUDIO HAETAE Type Film",
+      category: "Kinetic Typography",
+      description:
+        "Our own brand film. One line — \"Make still screens move\" — told through Korean kinetic typography. Press, fill and pick interactions are acted out by the letters themselves, with every cut and word locked to a 120 BPM beat.",
+    },
+  },
+  {
+    slug: "mulgyeol-serum",
+    images: ["/motion/mulgyeol.jpg"],
+    video: "/motion/mulgyeol.mp4",
+    vertical: true,
+    features: ["Blender", "AI Image-to-Video", "Beat Cut", "End Card", "9:16", "18s"],
+    ko: {
+      title: "MULGYEOL Serum Film",
+      category: "Cosmetic Product Film",
+      description:
+        "가상 브랜드 MULGYEOL의 하이드라 세럼 세로 광고입니다. Blender로 병 모델과 라벨을 만들고, 이를 바탕으로 AI 이미지·영상 생성으로 버블·세럼 방울·수분 구슬 장면을 만들었습니다. 123BPM 두 마디마다 컷을 넘기고, 음악이 끝나는 자리에 엔드 카드를 맞췄습니다.",
+    },
+    en: {
+      title: "MULGYEOL Serum Film",
+      category: "Cosmetic Product Film",
+      description:
+        "A vertical ad for the hydra serum of MULGYEOL, a fictional brand. The bottle and label were modeled in Blender, then used as the base for AI image and video generation of the bubble, droplet and water-sphere shots. Cuts land every two bars at 123 BPM, and the end card lands where the music ends.",
+    },
+  },
 ];
 
 // 숏폼 편집 샘플: 인물·브랜드는 모두 AI로 만든 가상 샘플이고 편집은 직접 했다 (원본: 드라이브 "크몽 포트폴리오 샘플 (AI 원본)")

@@ -64,7 +64,7 @@ function GroupTitle({ index, label }: { index: string; label: string }) {
   );
 }
 
-function MotionCard({ work, onOpen }: { work: Work; onOpen: () => void }) {
+function MotionCard({ work, wide, onOpen }: { work: Work; wide?: boolean; onOpen: () => void }) {
   const lang = useLang();
   const t = useT().work;
   const video = useRef<HTMLVideoElement>(null);
@@ -77,7 +77,7 @@ function MotionCard({ work, onOpen }: { work: Work; onOpen: () => void }) {
       initial="hide"
       whileInView="show"
       viewport={{ once: true, margin: "-10%" }}
-      className="group relative text-left"
+      className={`group relative text-left ${wide ? "md:col-span-2" : ""}`}
     >
       {/* clip-path는 안쪽에만: 바깥 버튼이 잘려 있으면 화면 진입 감지가 안 된다 */}
       <motion.div
@@ -86,8 +86,12 @@ function MotionCard({ work, onOpen }: { work: Work; onOpen: () => void }) {
         data-cursor={t.play}
         className="relative aspect-video overflow-hidden bg-black"
       >
-        <Image src={work.images[0]} alt={work[lang].title} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
-        <video ref={video} src={work.video} muted loop playsInline preload="none" className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+        {/* 세로 영상은 16:9 카드 가운데에 두고, 같은 포스터를 흐리게 깔아 빈 양옆을 채운다 */}
+        {work.vertical && <Image src={work.images[0]} alt="" aria-hidden fill sizes="50vw" className="object-cover blur-2xl scale-110 opacity-50" />}
+        <div className={work.vertical ? "absolute inset-y-0 left-1/2 -translate-x-1/2 h-full aspect-[9/16]" : "absolute inset-0"}>
+          <Image src={work.images[0]} alt={work[lang].title} fill sizes={work.vertical ? "25vw" : wide ? "100vw" : "(max-width: 768px) 100vw, 50vw"} className="object-cover" />
+          <video ref={video} src={work.video} muted loop playsInline preload="none" className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+        </div>
       </motion.div>
       <div className="flex justify-between items-baseline mt-4 gap-4">
         <h4 className="font-display text-2xl md:text-4xl uppercase tracking-tighter group-hover:text-accent transition-colors">{work[lang].title}</h4>
@@ -190,7 +194,7 @@ function DevRow({ work, idx, onOpen }: { work: Work; idx: number; onOpen: () => 
           [ {String(idx + 1).padStart(2, "0")} — {text.category} ]
         </span>
         <h4 className="font-display text-4xl md:text-6xl uppercase tracking-tighter mb-6 group-hover:text-accent transition-colors duration-300">{text.title}</h4>
-        <p className="font-sans text-[#E7E5DF]/80 text-sm md:text-base leading-relaxed max-w-lg mb-8">{text.description}</p>
+        <p className="break-keep font-sans text-[#E7E5DF]/80 text-sm md:text-base leading-relaxed max-w-lg mb-8">{text.description}</p>
         <div className="flex flex-wrap gap-2">
           {work.features.map((f) => (
             <span key={f} className="font-mono text-[10px] md:text-xs uppercase tracking-wider px-3 py-1.5 border border-[#E7E5DF]/20 rounded-full text-[#E7E5DF]/70 group-hover:border-accent/50 group-hover:text-accent transition-colors duration-300">
@@ -279,7 +283,7 @@ function WorkModal({ work, onClose }: { work: Work; onClose: () => void }) {
             {text.category}
           </span>
           <h3 className="font-display text-5xl xl:text-7xl uppercase tracking-tighter mb-8">{text.title}</h3>
-          <p className="font-sans text-sm xl:text-base leading-loose text-[#E7E5DF]/80 mb-10">{text.description}</p>
+          <p className="break-keep font-sans text-sm xl:text-base leading-loose text-[#E7E5DF]/80 mb-10">{text.description}</p>
 
           {text.challenge && text.solution && (
             <div className="flex flex-col gap-8 mb-10 border-t border-white/10 pt-8">
@@ -333,8 +337,9 @@ export function Portfolio() {
 
         <GroupTitle index="01" label={t.groups.motion} />
         <div className="grid md:grid-cols-2 gap-10 md:gap-8 px-4 md:px-12">
-          {motionWorks.map((w) => (
-            <MotionCard key={w.slug} work={w} onOpen={() => setOpen(w)} />
+          {/* 작품 수가 홀수면 첫 카드를 두 칸 너비로 키워 빈칸을 없앤다 */}
+          {motionWorks.map((w, i) => (
+            <MotionCard key={w.slug} work={w} wide={i === 0 && motionWorks.length % 2 === 1} onOpen={() => setOpen(w)} />
           ))}
         </div>
 
