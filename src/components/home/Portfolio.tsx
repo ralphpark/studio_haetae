@@ -3,10 +3,12 @@
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { SectionNav } from "@/components/layout/SectionNav";
+import { Navbar } from "@/components/layout/Navbar";
 import { MaskText } from "@/components/motion/MaskText";
 import { useLang, useT } from "@/i18n/lang";
-import { motionWorks, devWorks, shortWorks, type Work } from "@/data/work";
+import { findWork, workLists, type Cat, type Work } from "@/data/work";
 import { openChat } from "@/components/chat/ChatWidget";
 
 // 카드 위 원형 배지 (PLAY / VIEW). 화면에 하나만 두고 포인터 좌표를 그 이벤트에서 바로 쓴다.
@@ -52,7 +54,8 @@ function CursorBadge() {
   );
 }
 
-function GroupTitle({ index, label }: { index: string; label: string }) {
+function GroupTitle({ index, label, href }: { index: string; label: string; href?: string }) {
+  const t = useT().work;
   return (
     <div className="flex items-baseline gap-4 px-4 md:px-12 mb-8 mt-24 first:mt-0">
       <span className="font-mono text-xs tracking-widest text-accent">{index}</span>
@@ -60,6 +63,11 @@ function GroupTitle({ index, label }: { index: string; label: string }) {
         <MaskText lines={[label]} />
       </h3>
       <span className="flex-1 h-[1px] bg-[#E7E5DF]/10" />
+      {href && (
+        <Link href={href} className="shrink-0 font-mono text-[10px] md:text-xs tracking-widest uppercase text-accent hover:text-[#E7E5DF] transition-colors">
+          {t.all} →
+        </Link>
+      )}
     </div>
   );
 }
@@ -319,6 +327,62 @@ function WorkModal({ work, onClose }: { work: Work; onClose: () => void }) {
   );
 }
 
+// 분야별 작품 묶음. 홈(대표작)과 /work(작업 전체)가 같이 쓴다.
+// linkAll이면 홈에 안 나온 작품이 있는 분야에만 "전체 보기" 링크를 단다.
+function Groups({ lists, onOpen, linkAll }: { lists: Partial<Record<Cat, Work[]>>; onOpen: (w: Work) => void; linkAll?: boolean }) {
+  const lang = useLang();
+  const t = useT().work;
+  const href = (c: Cat) => (linkAll && (lists[c]?.length ?? 0) < workLists[c].length ? `/${lang}/work?c=${c}` : undefined);
+  const { motion: mw, shortform: sw, dev: dw } = lists;
+
+  return (
+    <>
+      {mw && (
+        <>
+          <GroupTitle index="01" label={t.groups.motion} href={href("motion")} />
+          <div className="grid md:grid-cols-2 gap-10 md:gap-8 px-4 md:px-12">
+            {/* 작품 수가 홀수면 첫 카드를 두 칸 너비로 키워 빈칸을 없앤다 */}
+            {mw.map((w, i) => (
+              <MotionCard key={w.slug} work={w} wide={i === 0 && mw.length % 2 === 1} onOpen={() => onOpen(w)} />
+            ))}
+          </div>
+        </>
+      )}
+
+      {sw && (
+        <>
+          <GroupTitle index="02" label={t.groups.shortform} href={href("shortform")} />
+          <p className="px-4 md:px-12 -mt-4 mb-10 max-w-4xl break-keep font-mono text-[10px] md:text-xs leading-relaxed tracking-wide text-[#E7E5DF]/40">{t.aiNote}</p>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-x-4 gap-y-10 md:gap-x-6 md:gap-y-14 px-4 md:px-12">
+            {sw.map((w, i) => (
+              <ShortCard key={w.slug} work={w} i={i} onOpen={() => onOpen(w)} />
+            ))}
+            <ShortNext i={sw.length} />
+          </div>
+        </>
+      )}
+
+      {dw && (
+        <>
+          <GroupTitle index="03" label={t.groups.dev} href={href("dev")} />
+          <div className="flex flex-col border-t border-[#E7E5DF]/10 overflow-hidden">
+            {dw.map((w, i) => (
+              <DevRow key={w.slug} work={w} idx={i} onOpen={() => onOpen(w)} />
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+const featured = (w: Work) => w.featured;
+const homeLists = {
+  motion: workLists.motion.filter(featured),
+  shortform: workLists.shortform.filter(featured),
+  dev: workLists.dev.filter(featured),
+};
+
 export function Portfolio() {
   const t = useT().work;
   const ref = useRef<HTMLElement>(null);
@@ -334,30 +398,50 @@ export function Portfolio() {
           </h2>
           <p className="font-mono text-xs md:text-sm uppercase tracking-[0.2em] text-[#E7E5DF]/50 max-w-2xl mt-8">{t.sub}</p>
         </div>
+        <Groups lists={homeLists} onOpen={setOpen} linkAll />
+      </div>
 
-        <GroupTitle index="01" label={t.groups.motion} />
-        <div className="grid md:grid-cols-2 gap-10 md:gap-8 px-4 md:px-12">
-          {/* 작품 수가 홀수면 첫 카드를 두 칸 너비로 키워 빈칸을 없앤다 */}
-          {motionWorks.map((w, i) => (
-            <MotionCard key={w.slug} work={w} wide={i === 0 && motionWorks.length % 2 === 1} onOpen={() => setOpen(w)} />
+      <CursorBadge />
+      <AnimatePresence>{open && <WorkModal work={open} onClose={() => setOpen(null)} />}</AnimatePresence>
+    </section>
+  );
+}
+
+const CATS: Cat[] = ["motion", "shortform", "dev"];
+
+// 작업 전체 페이지(/ko/work). ?c=분야 로 탭을, ?w=작품 으로 모달을 바로 연다 (제안서에 붙일 링크용)
+export function WorkArchive({ cat, slug }: { cat?: Cat; slug?: string }) {
+  const t = useT().work;
+  const [tab, setTab] = useState(cat);
+  const [open, setOpen] = useState<Work | null>(() => findWork(slug) ?? null);
+
+  // 지금 보는 분야와 작품을 주소에 남겨, 주소를 복사하면 같은 화면이 열리게 한다
+  useEffect(() => {
+    const q = new URLSearchParams();
+    if (tab) q.set("c", tab);
+    if (open) q.set("w", open.slug);
+    const qs = q.toString();
+    history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
+  }, [tab, open]);
+
+  return (
+    <section className="w-full min-h-screen bg-[#0f1211] text-[#E7E5DF]">
+      <Navbar positionClass="sticky top-0 z-[80]" />
+      <div className="w-full py-12 md:py-20 pb-40">
+        <div className="flex flex-col mb-12 px-4 md:px-12">
+          <h1 className="font-display text-[16vw] md:text-[10vw] leading-[0.85] uppercase tracking-tighter text-accent">
+            <MaskText lines={t.archive.heading} />
+          </h1>
+          <p className="font-mono text-xs md:text-sm uppercase tracking-[0.2em] text-[#E7E5DF]/50 max-w-2xl mt-8 break-keep">{t.archive.sub}</p>
+        </div>
+        <div className="flex flex-wrap gap-x-6 gap-y-3 px-4 md:px-12 font-mono text-xs md:text-sm tracking-[0.2em] uppercase">
+          {[undefined, ...CATS].map((c) => (
+            <button key={c ?? "all"} onClick={() => setTab(c)} className={`uppercase tracking-[0.2em] transition-colors ${c === tab ? "text-accent" : "text-[#E7E5DF]/50 hover:text-[#E7E5DF]"}`}>
+              [ {c ? t.groups[c] : t.archive.all} <span className="opacity-50">{c ? workLists[c].length : CATS.reduce((n, k) => n + workLists[k].length, 0)}</span> ]
+            </button>
           ))}
         </div>
-
-        <GroupTitle index="02" label={t.groups.shortform} />
-        <p className="px-4 md:px-12 -mt-4 mb-10 max-w-4xl break-keep font-mono text-[10px] md:text-xs leading-relaxed tracking-wide text-[#E7E5DF]/40">{t.aiNote}</p>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-x-4 gap-y-10 md:gap-x-6 md:gap-y-14 px-4 md:px-12">
-          {shortWorks.map((w, i) => (
-            <ShortCard key={w.slug} work={w} i={i} onOpen={() => setOpen(w)} />
-          ))}
-          <ShortNext i={shortWorks.length} />
-        </div>
-
-        <GroupTitle index="03" label={t.groups.dev} />
-        <div className="flex flex-col border-t border-[#E7E5DF]/10 overflow-hidden">
-          {devWorks.map((w, i) => (
-            <DevRow key={w.slug} work={w} idx={i} onOpen={() => setOpen(w)} />
-          ))}
-        </div>
+        <Groups key={tab ?? "all"} lists={tab ? { [tab]: workLists[tab] } : workLists} onOpen={setOpen} />
       </div>
 
       <CursorBadge />

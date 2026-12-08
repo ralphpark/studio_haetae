@@ -56,6 +56,8 @@ const ko = {
     close: "CLOSE",
     visit: "사이트 방문",
     next: "다음 이미지",
+    all: "전체 보기",
+    archive: { title: "작업 전체", heading: ["ALL", "WORKS"], sub: "지금까지 만든 작업 전체입니다. 분야별로 골라 보세요.", all: "ALL" },
   },
   process: {
     heading: ["HOW WE", "WORK"],
@@ -148,6 +150,8 @@ const en: Dict = {
     close: "CLOSE",
     visit: "Visit Site",
     next: "Next image",
+    all: "View all",
+    archive: { title: "All Works", heading: ["ALL", "WORKS"], sub: "Everything we have made so far. Filter by field.", all: "ALL" },
   },
   process: {
     heading: ["HOW WE", "WORK"],

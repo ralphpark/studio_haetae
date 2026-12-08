@@ -9,12 +9,14 @@ export type Work = {
   video?: string; // 모션 작품: 마우스를 올리면 미리보기, 모달에서는 소리와 함께 재생
   preview?: string; // 개발 작품: 마우스를 올렸을 때만 재생하는 화면 녹화
   vertical?: boolean; // 숏폼: 모달에서 9:16으로 재생
+  featured?: boolean; // 홈 화면에 내보낼 대표작. 나머지는 /work(작업 전체)에만 나온다
   features: string[];
 } & Record<Locale, Text>;
 
 export const motionWorks: Work[] = [
   {
     slug: "viralquest-3d",
+    featured: true,
     images: ["/motion/viralquest.jpg"],
     video: "/motion/viralquest.mp4",
     features: ["3D Motion", "Three.js", "Kinetic Typography", "Narration", "30s"],
@@ -33,6 +35,7 @@ export const motionWorks: Work[] = [
   },
   {
     slug: "simda-2d",
+    featured: true,
     images: ["/motion/simda.jpg"],
     video: "/motion/simda.mp4",
     features: ["2D Animation", "Character", "Watercolor Texture", "Narration", "30s"],
@@ -51,6 +54,7 @@ export const motionWorks: Work[] = [
   },
   {
     slug: "dalgung-25d",
+    featured: true,
     images: ["/motion/dalgung.jpg"],
     video: "/motion/dalgung.mp4",
     features: ["2.5D Motion", "Character", "UI Motion", "Narration", "30s"],
@@ -69,6 +73,7 @@ export const motionWorks: Work[] = [
   },
   {
     slug: "haetae-typo",
+    featured: true,
     images: ["/motion/haetae.jpg"],
     video: "/motion/haetae.mp4",
     features: ["Kinetic Typography", "Korean Type", "Beat Sync", "Narration", "30s"],
@@ -87,6 +92,7 @@ export const motionWorks: Work[] = [
   },
   {
     slug: "mulgyeol-serum",
+    featured: true,
     images: ["/motion/mulgyeol.jpg"],
     video: "/motion/mulgyeol.mp4",
     vertical: true,
@@ -110,6 +116,7 @@ export const motionWorks: Work[] = [
 export const shortWorks: Work[] = [
   {
     slug: "short-poky",
+    featured: true,
     images: ["/shorts/01.jpg"],
     video: "/shorts/01.mp4",
     vertical: true,
@@ -119,6 +126,7 @@ export const shortWorks: Work[] = [
   },
   {
     slug: "short-hwarodam",
+    featured: true,
     images: ["/shorts/02.jpg"],
     video: "/shorts/02.mp4",
     vertical: true,
@@ -128,6 +136,7 @@ export const shortWorks: Work[] = [
   },
   {
     slug: "short-salary-lab",
+    featured: true,
     images: ["/shorts/03.jpg"],
     video: "/shorts/03.mp4",
     vertical: true,
@@ -137,6 +146,7 @@ export const shortWorks: Work[] = [
   },
   {
     slug: "short-gyeol-skin",
+    featured: true,
     images: ["/shorts/04.jpg"],
     video: "/shorts/04.mp4",
     vertical: true,
@@ -194,6 +204,7 @@ export const shortWorks: Work[] = [
 export const devWorks: Work[] = [
   {
     "slug": "simgo",
+    "featured": true,
     "url": "https://simgo.kr",
     "images": [
       "/work/simgo/1.jpg",
@@ -226,6 +237,7 @@ export const devWorks: Work[] = [
   },
   {
     "slug": "simda-home",
+    "featured": true,
     "url": "https://simda.kr",
     "images": [
       "/work/simda-home/1.jpg",
@@ -343,6 +355,7 @@ export const devWorks: Work[] = [
   },
   {
     "slug": "rankshorts",
+    "featured": true,
     "images": [
       "/work/rankshorts/1.jpg",
       "/work/rankshorts/2.jpg",
@@ -373,3 +386,8 @@ export const devWorks: Work[] = [
     }
   },
 ];
+
+export type Cat = "motion" | "shortform" | "dev";
+export const workLists: Record<Cat, Work[]> = { motion: motionWorks, shortform: shortWorks, dev: devWorks };
+export const isCat = (v: unknown): v is Cat => typeof v === "string" && Object.hasOwn(workLists, v);
+export const findWork = (slug?: string) => Object.values(workLists).flat().find((w) => w.slug === slug);

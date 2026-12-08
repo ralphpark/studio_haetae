@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useLang, useT } from "@/i18n/lang";
 
@@ -21,6 +22,7 @@ export function Navbar({ bgClass = "bg-[#070808]/95 backdrop-blur-md border-b bo
   const lang = useLang();
   const t = useT().nav;
   const other = lang === "ko" ? "en" : "ko";
+  const path = usePathname();
 
   const links = [
     { hash: "#portfolio", label: t.work },
@@ -45,7 +47,7 @@ export function Navbar({ bgClass = "bg-[#070808]/95 backdrop-blur-md border-b bo
           {l === lang ? (
             <span className="text-accent">{l.toUpperCase()}</span>
           ) : (
-            <Link href={`/${l}`} onClick={() => setLangCookie(l)} className="text-[#E7E5DF]/50 hover:text-[#E7E5DF] transition-colors" hrefLang={l}>
+            <Link href={path.replace(/^\/(ko|en)/, `/${l}`)} onClick={() => setLangCookie(l)} className="text-[#E7E5DF]/50 hover:text-[#E7E5DF] transition-colors" hrefLang={l}>
               {l.toUpperCase()}
             </Link>
           )}
